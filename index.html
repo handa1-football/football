@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瀚达足球俱乐部</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f0f0; }
+        .container { max-width: 600px; margin: 0 auto; background: white; min-height: 100vh; }
+        .header { 
+            background: linear-gradient(135deg, #1a5f2a 0%, #0d3d1a 100%); 
+            color: white; 
+            padding: 20px 15px; 
+            text-align: center; 
+            font-size: 20px; 
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '⚽';
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 36px;
+            opacity: 0.3;
+        }
+        .header::after {
+            content: '⚽';
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 36px;
+            opacity: 0.3;
+        }
+        .content { padding: 15px; padding-bottom: 70px; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .card { background: #f9f9f9; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .card h3 { margin-bottom: 10px; color: #1a5f2a; }
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; }
+        button { background: #1a5f2a; color: white; border: none; padding: 12px; border-radius: 4px; width: 100%; font-size: 16px; margin-top: 10px; cursor: pointer; }
+        button.small { width: auto; padding: 5px 10px; font-size: 14px; margin: 0 5px; }
+        button.red { background: #e74c3c; }
+        button.blue { background: #3498db; }
+        button.gray { background: #95a5a6; }
+        button.green { background: #27ae60; }
+        .item { background: white; padding: 10px; margin: 5px 0; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #ddd; max-width: 600px; margin: 0 auto; }
+        .nav-btn { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: 12px; }
+        .nav-btn.active { color: #1a5f2a; font-weight: bold; }
+        .timer { text-align: center; font-size: 48px; font-family: monospace; margin: 20px 0; }
+        .score { text-align: center; font-size: 36px; margin: 20px 0; font-weight: bold; }
+        .goal-big { padding: 30px; font-size: 24px; margin: 10px 0; }
+        .team-box { background: #e8f5e9; padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .team-box h4 { margin-bottom: 5px; }
+        .empty { text-align: center; color: #999; padding: 30px; }
+        .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 4px; display: none; z-index: 1000; }
+        select.small { padding: 5px 10px; border-radius: 4px; border: 1px solid #ddd; font-size: 14px; cursor: pointer; }
+        .preset-tag { display: inline-flex; align-items: center; background: #e3f2fd; color: #1565c0; padding: 5px 10px; margin: 3px; border-radius: 15px; font-size: 13px; }
+        .preset-tag .del { margin-left: 5px; color: #999; cursor: pointer; font-weight: bold; }
+        .preset-tag .del:hover { color: #e74c3c; }
+        .preset-section { margin: 10px 0; }
+        .preset-section h4 { font-size: 14px; color: #666; margin-bottom: 5px; }
+        .player-btn { 
+            display: block; 
+            width: 100%; 
+            padding: 18px; 
+            margin: 8px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 12px; 
+            background: #ffffff; 
+            font-size: 17px; 
+            cursor: pointer; 
+            text-align: left;
+            color: #000000;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .player-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .player-btn.red { 
+            border-color: #e53935; 
+            background: #ffffff;
+            color: #000000;
+        }
+        .player-btn.red:active {
+            background: #ffebee;
+        }
+        .player-btn.blue { 
+            border-color: #1e88e5; 
+            background: #ffffff;
+            color: #000000;
+        }
+        .player-btn.blue:active {
+            background: #e3f2fd;
+        }
+        .player-btn .num { 
+            font-weight: bold; 
+            margin-right: 12px;
+            font-size: 18px;
+            color: #333;
+        }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 999; justify-content: center; align-items: flex-end; }
+        .modal.show { display: flex; }
+        .modal-content { 
+            background: #ffffff; 
+            width: 100%; 
+            max-height: 80%; 
+            border-radius: 25px 25px 0 0; 
+            padding: 25px; 
+            overflow-y: auto;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+        }
+        .modal-title { 
+            font-size: 20px; 
+            font-weight: bold; 
+            margin-bottom: 20px; 
+            text-align: center; 
+            color: #000000;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .close-btn { 
+            text-align: center; 
+            padding: 15px; 
+            color: #333; 
+            cursor: pointer; 
+            margin-top: 15px; 
+            border-top: 2px solid #f0f0f0;
+            font-weight: bold;
+            font-size: 16px;
+            background: #fafafa;
+            border-radius: 0 0 10px 10px;
+        }
+        .close-btn:active {
+            background: #f0f0f0;
+        }
+        .goal-list-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+        .goal-list-item .time { color: #666; font-size: 14px; }
+        .goal-list-item .team { padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+        .goal-list-item .team.red { background: #ffebee; color: #c62828; }
+        .goal-list-item .team.blue { background: #e3f2fd; color: #1565c0; }
+        .section-title { font-weight: bold; margin: 15px 0 10px 0; color: #333; border-left: 4px solid #1a5f2a; padding-left: 10px; }
+        .team-players-list { background: #f5f5f5; padding: 10px; border-radius: 4px; margin: 5px 0; }
+        .team-players-list span { display: inline-block; margin: 3px 8px; }
+        .export-section { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; margin: 15px 0; }
+        .export-section h3 { color: white; margin-bottom: 15px; }
+        .export-section button { background: rgba(255,255,255,0.9); color: #333; margin: 5px 0; }
+        .export-section button:hover { background: white; }
+        .import-area { background: #f0f0f0; border: 2px dashed #999; border-radius: 8px; padding: 20px; text-align: center; margin: 10px 0; }
+        .import-area.dragover { background: #e3f2fd; border-color: #2196f3; }
+        #import-file { display: none; }
+        .data-preview { max-height: 200px; overflow-y: auto; background: #f9f9f9; padding: 10px; border-radius: 4px; margin: 10px 0; font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">⚽ 瀚达足球俱乐部 ⚽<br><small style="font-size:12px;opacity:0.8">HAN DA FOOTBALL CLUB</small></div>
+        <div style="height:6px;background:repeating-linear-gradient(90deg,#4caf50 0px,#4caf50 20px,#45a049 20px,#45a049 40px)"></div>
+        
+        <div class="content">
+            <!-- 首页 -->
+            <div id="p-home" class="page active">
+                <div class="card" style="text-align:center;padding:40px 20px">
+                    <div style="font-size:80px;margin-bottom:20px;animation:rotate 4s linear infinite">⚽</div>
+                    <h2 style="color:#1a5f2a;margin-bottom:10px">欢迎来到瀚达足球俱乐部</h2>
+                    <p style="color:#666">专业的比赛数据统计工具<br>记录每一场精彩比赛</p>
+                    <div style="display:flex;justify-content:space-around;margin-top:25px">
+                        <div style="text-align:center"><div style="font-size:32px">👤</div><div style="font-size:12px;color:#666">队员管理</div></div>
+                        <div style="text-align:center"><div style="font-size:32px">📋</div><div style="font-size:12px;color:#666">比赛记录</div></div>
+                        <div style="text-align:center"><div style="font-size:32px">📊</div><div style="font-size:12px;color:#666">数据统计</div></div>
+                    </div>
+                    <style>@keyframes rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>
+                </div>
+            </div>
+
+            <!-- 队员 -->
+            <div id="p-players" class="page">
+                <div class="card">
+                    <h3>添加队员</h3>
+                    <input type="text" id="pname" placeholder="姓名">
+                    <input type="number" id="pnum" placeholder="号码">
+                    <input type="text" id="ppos" placeholder="位置（可选）">
+                    <button onclick="addPlayer()">添加</button>
+                </div>
+                <div class="card">
+                    <h3>队员列表</h3>
+                    <div id="plist"></div>
+                </div>
+            </div>
+
+            <!-- 比赛 -->
+            <div id="p-matches" class="page">
+                <div class="card">
+                    <h3>创建比赛</h3>
+                    <div class="preset-section">
+                        <h4>常用比赛名称（点击选择，×删除）</h4>
+                        <div id="preset-names"></div>
+                    </div>
+                    <input type="text" id="mname" placeholder="比赛名称">
+                    <input type="date" id="mdate">
+                    <div class="preset-section">
+                        <h4>常用场地（点击选择，×删除）</h4>
+                        <div id="preset-locs"></div>
+                    </div>
+                    <input type="text" id="mloc" placeholder="地点（可选）">
+                    <button onclick="createMatch()">创建</button>
+                </div>
+                <div class="card">
+                    <h3>设置常用选项</h3>
+                    <input type="text" id="new-preset-name" placeholder="添加常用比赛名称">
+                    <button class="small green" onclick="addPresetName()">添加名称</button>
+                    <input type="text" id="new-preset-loc" placeholder="添加常用场地">
+                    <button class="small green" onclick="addPresetLoc()">添加场地</button>
+                </div>
+                <div class="card">
+                    <h3>比赛列表</h3>
+                    <div id="mlist"></div>
+                </div>
+            </div>
+
+            <!-- 比赛准备 -->
+            <div id="p-setup" class="page">
+                <div class="card">
+                    <h3 id="s-title">准备比赛</h3>
+                    <div id="s-content"></div>
+                </div>
+            </div>
+
+            <!-- 比赛记录 -->
+            <div id="p-record" class="page">
+                <div class="card">
+                    <h3 id="r-title">比赛中</h3>
+                    <div class="timer" id="timer">0:00</div>
+                    <div class="score" id="score">0 : 0</div>
+                    <button class="red goal-big" onclick="showGoalModal('red')">红队进球</button>
+                    <button class="blue goal-big" onclick="showGoalModal('blue')">蓝队进球</button>
+                    <button class="green" onclick="showEditPlayersModal()">📝 修改队员</button>
+                    <button class="gray" onclick="endMatch()">结束比赛</button>
+                </div>
+            </div>
+
+            <!-- 统计 -->
+            <div id="p-stats" class="page">
+                <div class="card">
+                    <h3>射手榜</h3>
+                    <div id="stats"></div>
+                </div>
+            </div>
+
+            <!-- 数据管理 -->
+            <div id="p-data" class="page">
+                <div class="export-section">
+                    <h3>📤 导出数据</h3>
+                    <p style="font-size:14px;margin-bottom:15px;opacity:0.9">将所有比赛数据导出为 JSON 文件，可备份或转移到其他设备</p>
+                    <button onclick="exportData()">💾 导出数据到文件</button>
+                </div>
+                
+                <div class="card">
+                    <h3>📥 导入数据</h3>
+                    <p style="font-size:14px;color:#666;margin-bottom:15px">从 JSON 文件恢复数据，会覆盖当前所有数据</p>
+                    
+                    <div class="import-area" onclick="document.getElementById('import-file').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                        <div style="font-size:48px;margin-bottom:10px">📁</div>
+                        <div style="font-size:16px;color:#666">点击选择文件或拖拽 JSON 文件到此处</div>
+                        <div style="font-size:12px;color:#999;margin-top:10px">支持 .json 格式</div>
+                    </div>
+                    <input type="file" id="import-file" accept=".json" onchange="handleFileSelect(event)">
+                    
+                    <div id="import-preview" style="display:none">
+                        <div class="section-title">数据预览</div>
+                        <div class="data-preview" id="preview-content"></div>
+                        <button class="green" onclick="confirmImport()">✅ 确认导入（覆盖现有数据）</button>
+                        <button class="gray" onclick="cancelImport()" style="margin-top:10px">取消</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>⚠️ 危险操作</h3>
+                    <button class="red" onclick="clearAllData()">🗑️ 清空所有数据</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进球选择弹窗 -->
+        <div id="goal-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title" id="goal-title">选择进球球员</div>
+                <div id="goal-players"></div>
+                <div class="close-btn" onclick="closeGoalModal()">取消</div>
+            </div>
+        </div>
+
+        <!-- 比赛详情弹窗 -->
+        <div id="detail-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title" id="detail-title">比赛详情</div>
+                <div id="detail-content"></div>
+                <div class="close-btn" onclick="closeDetailModal()">关闭</div>
+            </div>
+        </div>
+
+        <!-- 比赛中修改队员弹窗 -->
+        <div id="edit-players-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">📝 修改参赛队员</div>
+                <div id="edit-players-content"></div>
+                <div class="close-btn" onclick="closeEditPlayersModal()">完成</div>
+            </div>
+        </div>
+
+        <div class="nav">
+            <div class="nav-btn active" onclick="go('home')">首页</div>
+            <div class="nav-btn" onclick="go('players')">队员</div>
+            <div class="nav-btn" onclick="go('matches')">比赛</div>
+            <div class="nav-btn" onclick="go('stats')">统计</div>
+            <div class="nav-btn" onclick="go('data')">数据</div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script>
+        const KEY = 'football_data';
+        const PRESET_KEY = 'football_presets';
+        let currentMatch = null;
+        let timerInterval = null;
+        let goalTeam = null;
+        window.editModeEnabled = false; // 修改模式开关
+
+        const defaultPresets = {
+            names: ['周末友谊赛', '周中训练赛', '季度联赛', '杯赛', '热身赛'],
+            locations: ['天河体育场', '越秀山体育场', '海珠足球场', '番禺体育中心', '白云体育馆']
+        };
+
+        function loadData() {
+            const d = localStorage.getItem(KEY);
+            return d ? JSON.parse(d) : { players: [], matches: [], goals: [], pid: 1, mid: 1, gid: 1 };
+        }
+
+        function saveData(data) {
+            localStorage.setItem(KEY, JSON.stringify(data));
+        }
+
+        function loadPresets() {
+            const p = localStorage.getItem(PRESET_KEY);
+            return p ? JSON.parse(p) : { ...defaultPresets };
+        }
+
+        function savePresets(p) {
+            localStorage.setItem(PRESET_KEY, JSON.stringify(p));
+        }
+
+        function show(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+
+        function go(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('p-' + page).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (page === 'players') renderPlayers();
+            if (page === 'matches') { renderPresets(); renderMatches(); }
+            if (page === 'stats') renderStats();
+        }
+
+        // 预设管理
+        function renderPresets() {
+            const p = loadPresets();
+            document.getElementById('preset-names').innerHTML = p.names.map((n, i) => 
+                `<span class="preset-tag"><span onclick="selectPreset('name','${n}')">${n}</span><span class="del" onclick="delPresetName(${i})">×</span></span>`
+            ).join('');
+            document.getElementById('preset-locs').innerHTML = p.locations.map((l, i) => 
+                `<span class="preset-tag"><span onclick="selectPreset('loc','${l}')">${l}</span><span class="del" onclick="delPresetLoc(${i})">×</span></span>`
+            ).join('');
+        }
+
+        function selectPreset(type, val) {
+            if (type === 'name') document.getElementById('mname').value = val;
+            else document.getElementById('mloc').value = val;
+        }
+
+        function addPresetName() {
+            const val = document.getElementById('new-preset-name').value.trim();
+            if (!val) return;
+            const p = loadPresets();
+            if (!p.names.includes(val)) {
+                p.names.push(val);
+                savePresets(p);
+            }
+            document.getElementById('new-preset-name').value = '';
+            renderPresets();
+            show('添加成功');
+        }
+
+        function addPresetLoc() {
+            const val = document.getElementById('new-preset-loc').value.trim();
+            if (!val) return;
+            const p = loadPresets();
+            if (!p.locations.includes(val)) {
+                p.locations.push(val);
+                savePresets(p);
+            }
+            document.getElementById('new-preset-loc').value = '';
+            renderPresets();
+            show('添加成功');
+        }
+
+        function delPresetName(idx) {
+            if (!confirm('删除这个常用名称？')) return;
+            const p = loadPresets();
+            p.names.splice(idx, 1);
+            savePresets(p);
+            renderPresets();
+            show('已删除');
+        }
+
+        function delPresetLoc(idx) {
+            if (!confirm('删除这个常用场地？')) return;
+            const p = loadPresets();
+            p.locations.splice(idx, 1);
+            savePresets(p);
+            renderPresets();
+            show('已删除');
+        }
+
+        // 队员状态配置
+        const PLAYER_STATUS = {
+            normal: { label: '正常', color: '#27ae60', bg: '#d4edda' },
+            injured: { label: '伤停', color: '#e74c3c', bg: '#f8d7da' },
+            vacation: { label: '长假', color: '#f39c12', bg: '#fff3cd' },
+            leave: { label: '请假', color: '#95a5a6', bg: '#e2e3e5' }
+        };
+
+        // 队员管理
+        function addPlayer() {
+            const name = document.getElementById('pname').value.trim();
+            const num = document.getElementById('pnum').value;
+            const pos = document.getElementById('ppos').value.trim();
+            if (!name || !num) { show('请填写姓名和号码'); return; }
+            
+            const data = loadData();
+            data.players.push({ id: data.pid++, name, number: parseInt(num), position: pos, status: 'normal' });
+            saveData(data);
+            show('添加成功');
+            document.getElementById('pname').value = '';
+            document.getElementById('pnum').value = '';
+            document.getElementById('ppos').value = '';
+            renderPlayers();
+        }
+
+        function renderPlayers() {
+            const data = loadData();
+            const box = document.getElementById('plist');
+            if (data.players.length === 0) {
+                box.innerHTML = '<div class="empty">暂无队员</div>';
+                return;
+            }
+            box.innerHTML = data.players.map(p => {
+                const status = PLAYER_STATUS[p.status || 'normal'];
+                return `
+                <div class="item" style="flex-wrap:wrap">
+                    <span style="flex:1;min-width:120px">${p.number}号 ${p.name} ${p.position || ''}</span>
+                    <select class="small" style="width:auto;margin:0 5px" onchange="changePlayerStatus(${p.id}, this.value)">
+                        <option value="normal" ${p.status === 'normal' ? 'selected' : ''}>🟢 正常</option>
+                        <option value="injured" ${p.status === 'injured' ? 'selected' : ''}>🔴 伤停</option>
+                        <option value="vacation" ${p.status === 'vacation' ? 'selected' : ''}>🟡 长假</option>
+                        <option value="leave" ${p.status === 'leave' ? 'selected' : ''}>⚪ 请假</option>
+                    </select>
+                    <button class="small" onclick="editPlayer(${p.id})" style="background:#3498db;margin-right:5px">编辑</button>
+                    <button class="small gray" onclick="delPlayer(${p.id})">删除</button>
+                </div>
+            `}).join('');
+        }
+
+        // 编辑队员信息
+        function editPlayer(id) {
+            const data = loadData();
+            const player = data.players.find(p => p.id === id);
+            if (!player) return;
+
+            const newName = prompt('修改姓名:', player.name);
+            if (newName === null) return; // 用户取消
+            
+            const newNumber = prompt('修改号码:', player.number);
+            if (newNumber === null) return;
+
+            const newPosition = prompt('修改位置:', player.position || '');
+            if (newPosition === null) return;
+
+            const trimmedName = newName.trim();
+            const num = parseInt(newNumber);
+            
+            if (!trimmedName || isNaN(num)) {
+                show('姓名和号码不能为空');
+                return;
+            }
+
+            const oldName = player.name;
+            const oldNumber = player.number;
+            
+            // 更新队员信息
+            player.name = trimmedName;
+            player.number = num;
+            player.position = newPosition.trim();
+
+            // 同步更新所有比赛中的该队员信息
+            let updatedMatches = 0;
+            data.matches.forEach(m => {
+                // 更新红队
+                m.red.forEach(p => {
+                    if (p.id === id) {
+                        p.name = trimmedName;
+                        p.number = num;
+                        updatedMatches++;
+                    }
+                });
+                // 更新蓝队
+                m.blue.forEach(p => {
+                    if (p.id === id) {
+                        p.name = trimmedName;
+                        p.number = num;
+                        updatedMatches++;
+                    }
+                });
+            });
+
+            // 同步更新进球记录中的球员名称
+            let updatedGoals = 0;
+            data.goals.forEach(g => {
+                if (g.playerId === id) {
+                    g.playerName = trimmedName;
+                    updatedGoals++;
+                }
+            });
+
+            saveData(data);
+            
+            let msg = `已更新: ${trimmedName}`;
+            if (updatedMatches > 0) msg += `, 同步${updatedMatches}场比赛`;
+            if (updatedGoals > 0) msg += `, 同步${updatedGoals}条进球`;
+            show(msg);
+            renderPlayers();
+        }
+
+        function changePlayerStatus(id, status) {
+            const data = loadData();
+            const player = data.players.find(p => p.id === id);
+            if (player) {
+                player.status = status;
+                saveData(data);
+                renderPlayers();
+                show(`已设置为${PLAYER_STATUS[status].label}`);
+            }
+        }
+
+        function delPlayer(id) {
+            const data = loadData();
+            data.players = data.players.filter(p => p.id !== id);
+            saveData(data);
+            renderPlayers();
+        }
+
+        // 比赛管理
+        function createMatch() {
+            const name = document.getElementById('mname').value.trim();
+            const date = document.getElementById('mdate').value;
+            const loc = document.getElementById('mloc').value.trim();
+            if (!name || !date) { show('请填写名称和日期'); return; }
+            
+            const data = loadData();
+            data.matches.push({
+                id: data.mid++, name, date, location: loc,
+                red: [], blue: [], redScore: 0, blueScore: 0,
+                status: 'ready', startTime: null
+            });
+            saveData(data);
+            show('创建成功');
+            document.getElementById('mname').value = '';
+            document.getElementById('mdate').value = '';
+            document.getElementById('mloc').value = '';
+            renderMatches();
+        }
+
+        function renderMatches() {
+            const data = loadData();
+            const box = document.getElementById('mlist');
+            if (data.matches.length === 0) {
+                box.innerHTML = '<div class="empty">暂无比赛</div>';
+                return;
+            }
+            box.innerHTML = data.matches.map(m => {
+                let btn = '';
+                if (m.status === 'ready') btn = `<button class="small" onclick="setup(${m.id})">准备</button>`;
+                else if (m.status === 'live') btn = `<button class="small" onclick="record(${m.id})">继续</button>`;
+                else btn = `<button class="small" onclick="showMatchDetail(${m.id})">详情</button>`;
+                return `<div class="item">
+                    <span onclick="showMatchDetail(${m.id})" style="flex:1;cursor:pointer">${m.name} (${m.date}) ${m.redScore}:${m.blueScore}</span>
+                    ${btn}
+                </div>`;
+            }).join('');
+        }
+
+        // 查看比赛详情
+        function showMatchDetail(mid) {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === mid);
+            const goals = data.goals.filter(g => g.matchId === mid).sort((a, b) => a.time - b.time);
+            
+            document.getElementById('detail-title').textContent = m.name + ' - 比赛详情';
+            
+            let html = '';
+            
+            // 基本信息
+            html += `<div style="margin-bottom:15px;padding:15px;background:linear-gradient(135deg,#f5f5f5,#e8e8e8);border-radius:10px;text-align:center">`;
+            html += `<div style="font-size:14px;color:#666;margin-bottom:8px">📅 ${m.date} ${m.location ? '📍 ' + m.location : ''}</div>`;
+            html += `<div style="display:flex;justify-content:center;align-items:center;gap:15px">`;
+            html += `<div style="text-align:center"><div style="font-size:14px;color:#e53935;font-weight:bold;margin-bottom:5px">🔴 红队</div><div style="font-size:36px;font-weight:bold;color:#e53935">${m.redScore}</div></div>`;
+            html += `<div style="font-size:24px;color:#999;font-weight:bold">:</div>`;
+            html += `<div style="text-align:center"><div style="font-size:14px;color:#1e88e5;font-weight:bold;margin-bottom:5px">🔵 蓝队</div><div style="font-size:36px;font-weight:bold;color:#1e88e5">${m.blueScore}</div></div>`;
+            html += `</div></div>`;
+            
+            // 计算每个队员的进球数
+            const playerGoals = {};
+            goals.forEach(g => {
+                if (!playerGoals[g.playerId]) playerGoals[g.playerId] = 0;
+                playerGoals[g.playerId]++;
+            });
+
+            // 红队队员
+            html += '<div class="section-title">红队队员</div>';
+            html += '<div class="team-players-list">';
+            if (m.red.length === 0) html += '无';
+            else html += m.red.map(p => {
+                const goalCount = playerGoals[p.id] || 0;
+                const goalBadge = goalCount > 0 ? `<span style="background:#e53935;color:white;padding:2px 6px;border-radius:10px;font-size:11px;margin-left:5px">${goalCount}球</span>` : '';
+                return `<span>${p.number}号 ${p.name}${goalBadge}</span>`;
+            }).join('');
+            html += '</div>';
+            
+            // 蓝队队员
+            html += '<div class="section-title">蓝队队员</div>';
+            html += '<div class="team-players-list">';
+            if (m.blue.length === 0) html += '无';
+            else html += m.blue.map(p => {
+                const goalCount = playerGoals[p.id] || 0;
+                const goalBadge = goalCount > 0 ? `<span style="background:#1e88e5;color:white;padding:2px 6px;border-radius:10px;font-size:11px;margin-left:5px">${goalCount}球</span>` : '';
+                return `<span>${p.number}号 ${p.name}${goalBadge}</span>`;
+            }).join('');
+            html += '</div>';
+            
+            // 进球记录
+            html += '<div class="section-title">进球记录</div>';
+            // 修改模式开关（仅已完结比赛显示）
+            if (m.status === 'done') {
+                html += `<div style="margin-bottom:15px;padding:10px;background:#fff3cd;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:14px;color:#856404">💡 修改模式：${window.editModeEnabled ? '已开启' : '已关闭'}</span>
+                    <button class="small ${window.editModeEnabled ? 'red' : 'green'}" onclick="toggleEditMode(${mid})" style="margin:0;padding:6px 15px">
+                        ${window.editModeEnabled ? '关闭修改' : '开启修改'}
+                    </button>
+                </div>`;
+            }
+            if (goals.length === 0) {
+                html += '<div class="empty">暂无进球</div>';
+            } else {
+                html += goals.map(g => {
+                    const min = Math.floor(g.time / 60);
+                    const sec = g.time % 60;
+                    const timeStr = min + ':' + (sec < 10 ? '0' : '') + sec;
+                    const teamColor = g.team === 'red' ? '#e53935' : '#1e88e5';
+                    const canEdit = m.status === 'done' && window.editModeEnabled; // 已完结比赛且开启修改模式
+                    return `<div class="goal-list-item" style="align-items:center">
+                        <span><span style="color:${teamColor};font-weight:bold">${g.team === 'red' ? '🔴 红队' : '🔵 蓝队'}</span> ${g.playerName}</span>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <span class="time">${timeStr}</span>
+                            ${canEdit ? `
+                                <button class="small" onclick="editGoal(${g.id})" style="background:#3498db;padding:3px 8px;font-size:12px">编辑</button>
+                                <button class="small red" onclick="deleteGoal(${g.id})" style="padding:3px 8px;font-size:12px">删除</button>
+                            ` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            
+            // 删除比赛按钮
+            html += `<button class="red" onclick="deleteMatch(${mid})" style="margin-top:20px">删除这场比赛</button>`;
+            
+            document.getElementById('detail-content').innerHTML = html;
+            document.getElementById('detail-modal').classList.add('show');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.remove('show');
+            // 关闭弹窗时重置修改模式
+            window.editModeEnabled = false;
+        }
+
+        // 切换修改模式
+        function toggleEditMode(mid) {
+            window.editModeEnabled = !window.editModeEnabled;
+            show(window.editModeEnabled ? '修改模式已开启' : '修改模式已关闭');
+            showMatchDetail(mid); // 重新渲染详情页面
+        }
+
+        function deleteMatch(mid) {
+            if (!confirm('确定删除这场比赛？所有数据将被清除。')) return;
+            const data = loadData();
+            data.matches = data.matches.filter(m => m.id !== mid);
+            data.goals = data.goals.filter(g => g.matchId !== mid);
+            saveData(data);
+            closeDetailModal();
+            renderMatches();
+            show('比赛已删除');
+        }
+
+        // 编辑进球记录
+        function editGoal(gid) {
+            const data = loadData();
+            const goal = data.goals.find(g => g.id === gid);
+            if (!goal) return;
+
+            const m = data.matches.find(x => x.id === goal.matchId);
+            if (!m || m.status !== 'done') {
+                show('只有已完结的比赛可以编辑进球记录');
+                return;
+            }
+
+            // 获取当前比赛的所有队员（红队+蓝队）
+            const allPlayers = [...m.red, ...m.blue];
+            if (allPlayers.length === 0) {
+                show('比赛中没有队员信息');
+                return;
+            }
+
+            // 构建球员选择选项
+            const playerOptions = allPlayers.map(p => 
+                `<option value="${p.id}" ${p.id === goal.playerId ? 'selected' : ''}>${p.number}号 ${p.name}</option>`
+            ).join('');
+
+            // 构建队伍选择选项
+            const teamOptions = `
+                <option value="red" ${goal.team === 'red' ? 'selected' : ''}>🔴 红队</option>
+                <option value="blue" ${goal.team === 'blue' ? 'selected' : ''}>🔵 蓝队</option>
+            `;
+
+            const currentMin = Math.floor(goal.time / 60);
+            const currentSec = goal.time % 60;
+
+            // 创建编辑弹窗内容
+            const editHtml = `
+                <div style="padding:15px">
+                    <div style="margin-bottom:15px">
+                        <label style="display:block;margin-bottom:5px;font-weight:bold">进球队员</label>
+                        <select id="edit-goal-player" style="width:100%;padding:10px">${playerOptions}</select>
+                    </div>
+                    <div style="margin-bottom:15px">
+                        <label style="display:block;margin-bottom:5px;font-weight:bold">进球队伍</label>
+                        <select id="edit-goal-team" style="width:100%;padding:10px">${teamOptions}</select>
+                    </div>
+                    <div style="margin-bottom:15px">
+                        <label style="display:block;margin-bottom:5px;font-weight:bold">进球时间</label>
+                        <div style="display:flex;gap:10px;align-items:center">
+                            <input type="number" id="edit-goal-min" value="${currentMin}" min="0" max="120" style="flex:1;text-align:center" placeholder="分">
+                            <span>:</span>
+                            <input type="number" id="edit-goal-sec" value="${currentSec}" min="0" max="59" style="flex:1;text-align:center" placeholder="秒">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detail-content').innerHTML = editHtml;
+            document.getElementById('detail-title').textContent = '编辑进球记录';
+
+            // 添加保存按钮
+            const saveBtn = document.createElement('button');
+            saveBtn.textContent = '保存修改';
+            saveBtn.style.cssText = 'background:#27ae60;margin-top:15px';
+            saveBtn.onclick = function() {
+                const newPlayerId = parseInt(document.getElementById('edit-goal-player').value);
+                const newTeam = document.getElementById('edit-goal-team').value;
+                const newMin = parseInt(document.getElementById('edit-goal-min').value) || 0;
+                const newSec = parseInt(document.getElementById('edit-goal-sec').value) || 0;
+                const newTime = newMin * 60 + newSec;
+
+                // 获取新球员信息
+                const newPlayer = allPlayers.find(p => p.id === newPlayerId);
+                if (!newPlayer) {
+                    show('选择的球员无效');
+                    return;
+                }
+
+                // 如果队伍改变，需要调整比分
+                if (newTeam !== goal.team) {
+                    if (goal.team === 'red') {
+                        m.redScore = Math.max(0, m.redScore - 1);
+                    } else {
+                        m.blueScore = Math.max(0, m.blueScore - 1);
+                    }
+                    if (newTeam === 'red') {
+                        m.redScore++;
+                    } else {
+                        m.blueScore++;
+                    }
+                }
+
+                // 更新进球记录
+                goal.playerId = newPlayerId;
+                goal.playerName = newPlayer.name;
+                goal.team = newTeam;
+                goal.time = newTime;
+
+                saveData(data);
+                show('进球记录已更新');
+                showMatchDetail(goal.matchId);
+            };
+
+            document.getElementById('detail-content').appendChild(saveBtn);
+        }
+
+        // 删除进球记录
+        function deleteGoal(gid) {
+            if (!confirm('确定删除这条进球记录？比分将相应调整。')) return;
+
+            const data = loadData();
+            const goalIndex = data.goals.findIndex(g => g.id === gid);
+            if (goalIndex === -1) return;
+
+            const goal = data.goals[goalIndex];
+            const m = data.matches.find(x => x.id === goal.matchId);
+
+            if (!m || m.status !== 'done') {
+                show('只有已完结的比赛可以删除进球记录');
+                return;
+            }
+
+            // 调整比分
+            if (goal.team === 'red') {
+                m.redScore = Math.max(0, m.redScore - 1);
+            } else {
+                m.blueScore = Math.max(0, m.blueScore - 1);
+            }
+
+            // 删除进球记录
+            data.goals.splice(goalIndex, 1);
+            saveData(data);
+
+            show('进球记录已删除');
+            showMatchDetail(goal.matchId);
+        }
+
+        // 比赛准备
+        function setup(id) {
+            currentMatch = id;
+            renderSetupPage();
+        }
+
+        // 渲染准备页面
+        function renderSetupPage() {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            document.getElementById('s-title').textContent = m.name + ' - 分配队员';
+            
+            // 获取已添加的队员ID
+            const redIds = m.red.map(p => p.id);
+            const blueIds = m.blue.map(p => p.id);
+            const allSelectedIds = [...redIds, ...blueIds];
+            
+            // 过滤出未添加且状态为正常的队员（undefined 视为 normal）
+            const availablePlayers = data.players.filter(p => !allSelectedIds.includes(p.id) && (p.status === 'normal' || !p.status));
+            
+            // 统计各状态队员数量
+            const statusCount = {
+                normal: data.players.filter(p => p.status === 'normal' || !p.status).length,
+                injured: data.players.filter(p => p.status === 'injured').length,
+                vacation: data.players.filter(p => p.status === 'vacation').length,
+                leave: data.players.filter(p => p.status === 'leave').length
+            };
+            
+            let html = '';
+            
+            // 红队区域
+            html += '<div class="team-box"><h4>🔴 红队（点击×移除队员）</h4>';
+            html += '<div id="red-list" style="margin-bottom:15px">';
+            if (m.red.length === 0) {
+                html += '<span style="color:#999">暂无队员</span>';
+            } else {
+                html += m.red.map((p, idx) => `<span style="cursor:pointer;background:#e8f5e9;padding:5px 10px;border-radius:15px;margin:3px;display:inline-block;border:1px solid #a5d6a7" onclick="removeFromTeam('red',${idx})">${p.number}号${p.name} ×</span>`).join(' ');
+            }
+            html += '</div></div>';
+            
+            // 蓝队区域
+            html += '<div class="team-box"><h4>🔵 蓝队（点击×移除队员）</h4>';
+            html += '<div id="blue-list" style="margin-bottom:15px">';
+            if (m.blue.length === 0) {
+                html += '<span style="color:#999">暂无队员</span>';
+            } else {
+                html += m.blue.map((p, idx) => `<span style="cursor:pointer;background:#e3f2fd;padding:5px 10px;border-radius:15px;margin:3px;display:inline-block;border:1px solid #90caf9" onclick="removeFromTeam('blue',${idx})">${p.number}号${p.name} ×</span>`).join(' ');
+            }
+            html += '</div></div>';
+            
+            // 队员状态统计
+            html += '<div class="card" style="background:#f0f0f0;padding:10px;margin-bottom:15px">';
+            html += '<div style="font-size:13px;color:#666;margin-bottom:8px">📊 队员状态统计</div>';
+            html += '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px">';
+            html += `<span style="background:#d4edda;color:#27ae60;padding:4px 10px;border-radius:12px">🟢 正常: ${statusCount.normal}人</span>`;
+            html += `<span style="background:#f8d7da;color:#e74c3c;padding:4px 10px;border-radius:12px">🔴 伤停: ${statusCount.injured}人</span>`;
+            html += `<span style="background:#fff3cd;color:#f39c12;padding:4px 10px;border-radius:12px">🟡 长假: ${statusCount.vacation}人</span>`;
+            html += `<span style="background:#e2e3e5;color:#95a5a6;padding:4px 10px;border-radius:12px">⚪ 请假: ${statusCount.leave}人</span>`;
+            html += '</div></div>';
+            
+            // 多选添加区域
+            if (availablePlayers.length > 0) {
+                html += '<div class="card" style="background:#f9f9f9">';
+                html += '<h4 style="margin-bottom:10px;color:#1a5f2a">✅ 勾选队员添加到队伍 (仅显示正常状态队员)</h4>';
+                html += '<div style="margin-bottom:10px"><label style="font-weight:bold;color:#e53935">🔴 添加到红队：</label></div>';
+                html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px">';
+                availablePlayers.forEach(p => {
+                    html += `<label style="display:flex;align-items:center;background:white;padding:8px 12px;border-radius:20px;border:2px solid #ddd;cursor:pointer">
+                        <input type="checkbox" name="red-players" value="${p.id}" style="width:auto;margin:0 8px 0 0">${p.number}号 ${p.name}
+                    </label>`;
+                });
+                html += '</div>';
+                html += '<button class="small red" onclick="addMultipleToTeam(\'red\')" style="margin-bottom:15px">➕ 添加到红队</button>';
+                
+                html += '<div style="margin-bottom:10px"><label style="font-weight:bold;color:#1e88e5">🔵 添加到蓝队：</label></div>';
+                html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px">';
+                availablePlayers.forEach(p => {
+                    html += `<label style="display:flex;align-items:center;background:white;padding:8px 12px;border-radius:20px;border:2px solid #ddd;cursor:pointer">
+                        <input type="checkbox" name="blue-players" value="${p.id}" style="width:auto;margin:0 8px 0 0">${p.number}号 ${p.name}
+                    </label>`;
+                });
+                html += '</div>';
+                html += '<button class="small blue" onclick="addMultipleToTeam(\'blue\')">➕ 添加到蓝队</button>';
+                html += '</div>';
+            } else {
+                html += '<div style="color:#999;text-align:center;padding:20px">没有可添加的队员<br><small style="font-size:12px">(仅正常状态的队员可参加比赛)</small></div>';
+            }
+            
+            html += '<button onclick="startMatch()" style="margin-top:20px">▶️ 开始比赛</button>';
+            document.getElementById('s-content').innerHTML = html;
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('p-setup').classList.add('active');
+        }
+
+        // 从队伍中移除队员
+        function removeFromTeam(team, idx) {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            m[team].splice(idx, 1);
+            saveData(data);
+            renderSetupPage();
+            show('🗑️ 已移除');
+        }
+
+        // 批量添加队员到队伍
+        function addMultipleToTeam(team) {
+            const checkboxes = document.querySelectorAll(`input[name="${team}-players"]:checked`);
+            if (checkboxes.length === 0) {
+                show('⚠️ 请至少选择一名队员');
+                return;
+            }
+            
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            
+            checkboxes.forEach(cb => {
+                const pid = parseInt(cb.value);
+                const p = data.players.find(x => x.id === pid);
+                if (p) {
+                    m[team].push({ id: p.id, name: p.name, number: p.number });
+                }
+            });
+            
+            saveData(data);
+            renderSetupPage();
+            show(`✅ 已添加 ${checkboxes.length} 名队员到${team === 'red' ? '红队' : '蓝队'}`);
+        }
+
+        function startMatch() {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            if (m.red.length === 0 || m.blue.length === 0) {
+                show('两队都需要有队员'); return;
+            }
+            m.status = 'live';
+            m.startTime = Date.now();
+            saveData(data);
+            record(currentMatch);
+        }
+
+        // 比赛记录
+        function record(id) {
+            currentMatch = id;
+            const data = loadData();
+            const m = data.matches.find(x => x.id === id);
+            document.getElementById('r-title').textContent = m.name;
+            updateScore();
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('p-record').classList.add('active');
+            
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+
+        function updateTimer() {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            if (!m || !m.startTime) return;
+            const sec = Math.floor((Date.now() - m.startTime) / 1000);
+            const min = Math.floor(sec / 60);
+            const s = sec % 60;
+            document.getElementById('timer').textContent = min + ':' + (s < 10 ? '0' : '') + s;
+        }
+
+        function updateScore() {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            if (m) document.getElementById('score').textContent = m.redScore + ' : ' + m.blueScore;
+        }
+
+        // 显示进球选择弹窗
+        function showGoalModal(team) {
+            goalTeam = team;
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            const players = m[team];
+            
+            if (players.length === 0) {
+                show('该队没有队员');
+                return;
+            }
+            
+            document.getElementById('goal-title').textContent = (team === 'red' ? '红队' : '蓝队') + '进球 - 选择球员';
+            document.getElementById('goal-players').innerHTML = players.map(p => `
+                <button class="player-btn ${team}" onclick="confirmGoal(${p.id}, '${p.name}')">
+                    <span class="num">${p.number}号</span>${p.name}
+                </button>
+            `).join('');
+            
+            document.getElementById('goal-modal').classList.add('show');
+        }
+
+        function closeGoalModal() {
+            document.getElementById('goal-modal').classList.remove('show');
+        }
+
+        function confirmGoal(pid, pname) {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            const sec = Math.floor((Date.now() - m.startTime) / 1000);
+            
+            data.goals.push({
+                id: data.gid++, matchId: currentMatch, team: goalTeam, playerId: pid,
+                playerName: pname, time: sec
+            });
+            
+            if (goalTeam === 'red') m.redScore++; else m.blueScore++;
+            saveData(data);
+            updateScore();
+            closeGoalModal();
+            show('进球！' + pname);
+        }
+
+        function endMatch() {
+            if (!confirm('确定结束比赛？')) return;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            m.status = 'done';
+            saveData(data);
+            go('matches');
+            renderMatches();
+        }
+
+        // 显示比赛中修改队员弹窗
+        function showEditPlayersModal() {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            
+            // 获取已参赛的队员ID
+            const redIds = m.red.map(p => p.id);
+            const blueIds = m.blue.map(p => p.id);
+            const allMatchPlayerIds = [...redIds, ...blueIds];
+            
+            // 获取可添加的队员（正常状态且未参赛）
+            const availablePlayers = data.players.filter(p => 
+                !allMatchPlayerIds.includes(p.id) && (p.status === 'normal' || !p.status)
+            );
+            
+            let html = '';
+            
+            // 红队区域
+            html += '<div class="team-box" style="background:#ffebee;border:2px solid #e53935">';
+            html += '<h4 style="color:#c62828">🔴 红队队员（点击移除或换队）</h4>';
+            html += '<div style="margin-bottom:10px">';
+            if (m.red.length === 0) {
+                html += '<span style="color:#999">暂无队员</span>';
+            } else {
+                html += m.red.map((p, idx) => `
+                    <div style="display:flex;align-items:center;margin:5px 0;padding:8px;background:white;border-radius:8px">
+                        <span style="flex:1">${p.number}号 ${p.name}</span>
+                        <button class="small blue" onclick="movePlayerDuringMatch('red', ${idx}, 'blue')" style="margin:0 5px">换到蓝队</button>
+                        <button class="small gray" onclick="removePlayerDuringMatch('red', ${idx})" style="margin:0">移除</button>
+                    </div>
+                `).join('');
+            }
+            html += '</div></div>';
+            
+            // 蓝队区域
+            html += '<div class="team-box" style="background:#e3f2fd;border:2px solid #1e88e5">';
+            html += '<h4 style="color:#1565c0">🔵 蓝队队员（点击移除或换队）</h4>';
+            html += '<div style="margin-bottom:10px">';
+            if (m.blue.length === 0) {
+                html += '<span style="color:#999">暂无队员</span>';
+            } else {
+                html += m.blue.map((p, idx) => `
+                    <div style="display:flex;align-items:center;margin:5px 0;padding:8px;background:white;border-radius:8px">
+                        <span style="flex:1">${p.number}号 ${p.name}</span>
+                        <button class="small red" onclick="movePlayerDuringMatch('blue', ${idx}, 'red')" style="margin:0 5px">换到红队</button>
+                        <button class="small gray" onclick="removePlayerDuringMatch('blue', ${idx})" style="margin:0">移除</button>
+                    </div>
+                `).join('');
+            }
+            html += '</div></div>';
+            
+            // 添加新队员区域
+            if (availablePlayers.length > 0) {
+                html += '<div class="card" style="background:#f9f9f9;margin-top:15px">';
+                html += '<h4 style="margin-bottom:10px;color:#1a5f2a">➕ 添加新队员到比赛</h4>';
+                html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">';
+                availablePlayers.forEach(p => {
+                    html += `<label style="display:flex;align-items:center;background:white;padding:6px 10px;border-radius:15px;border:1px solid #ddd;cursor:pointer;font-size:13px">
+                        <input type="checkbox" name="add-players" value="${p.id}" style="width:auto;margin:0 5px 0 0">${p.number}号 ${p.name}
+                    </label>`;
+                });
+                html += '</div>';
+                html += '<div style="display:flex;gap:10px">';
+                html += '<button class="small red" onclick="addPlayersDuringMatch(\'red\')" style="flex:1">添加到红队</button>';
+                html += '<button class="small blue" onclick="addPlayersDuringMatch(\'blue\')" style="flex:1">添加到蓝队</button>';
+                html += '</div>';
+                html += '</div>';
+            }
+            
+            document.getElementById('edit-players-content').innerHTML = html;
+            document.getElementById('edit-players-modal').classList.add('show');
+        }
+
+        function closeEditPlayersModal() {
+            document.getElementById('edit-players-modal').classList.remove('show');
+        }
+
+        // 比赛中移除队员
+        function removePlayerDuringMatch(team, idx) {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            const player = m[team][idx];
+            m[team].splice(idx, 1);
+            saveData(data);
+            show(`已移除 ${player.name}`);
+            showEditPlayersModal(); // 刷新弹窗
+        }
+
+        // 比赛中队员换队
+        function movePlayerDuringMatch(fromTeam, idx, toTeam) {
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            const player = m[fromTeam][idx];
+            
+            // 从原队移除
+            m[fromTeam].splice(idx, 1);
+            // 添加到新队
+            m[toTeam].push(player);
+            
+            saveData(data);
+            show(`${player.name} 已换到${toTeam === 'red' ? '红队' : '蓝队'}`);
+            showEditPlayersModal(); // 刷新弹窗
+        }
+
+        // 比赛中添加新队员
+        function addPlayersDuringMatch(team) {
+            const checkboxes = document.querySelectorAll('input[name="add-players"]:checked');
+            if (checkboxes.length === 0) {
+                show('请至少选择一名队员');
+                return;
+            }
+            
+            const data = loadData();
+            const m = data.matches.find(x => x.id === currentMatch);
+            
+            checkboxes.forEach(cb => {
+                const pid = parseInt(cb.value);
+                const p = data.players.find(x => x.id === pid);
+                if (p) {
+                    m[team].push({ id: p.id, name: p.name, number: p.number });
+                }
+            });
+            
+            saveData(data);
+            show(`已添加 ${checkboxes.length} 名队员到${team === 'red' ? '红队' : '蓝队'}`);
+            showEditPlayersModal(); // 刷新弹窗
+        }
+
+        // 统计
+        function renderStats() {
+            const data = loadData();
+            const stats = {};
+            data.goals.forEach(g => {
+                if (!stats[g.playerId]) stats[g.playerId] = { name: g.playerName, goals: 0 };
+                stats[g.playerId].goals++;
+            });
+            const list = Object.values(stats).sort((a, b) => b.goals - a.goals);
+            
+            const box = document.getElementById('stats');
+            if (list.length === 0) {
+                box.innerHTML = '<div class="empty">暂无数据</div>';
+                return;
+            }
+            box.innerHTML = list.map((s, i) => `
+                <div class="item">
+                    <span>${i + 1}. ${s.name}</span>
+                    <span>${s.goals} 球</span>
+                </div>
+            `).join('');
+        }
+
+        // ========== 数据导出/导入功能 ==========
+        
+        let importDataCache = null;
+
+        // 导出数据
+        function exportData() {
+            const data = loadData();
+            const presets = loadPresets();
+            const exportObj = {
+                version: '1.0',
+                exportTime: new Date().toISOString(),
+                data: data,
+                presets: presets
+            };
+            
+            const jsonStr = JSON.stringify(exportObj, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'football-data-' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            show('数据已导出');
+        }
+
+        // 处理文件选择
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                readImportFile(file);
+            }
+        }
+
+        // 处理拖拽
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.json')) {
+                readImportFile(files[0]);
+            } else {
+                show('请选择 JSON 文件');
+            }
+        }
+
+        // 读取导入文件
+        function readImportFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importObj = JSON.parse(e.target.result);
+                    
+                    // 验证数据格式
+                    if (!importObj.data || !importObj.data.players || !importObj.data.matches) {
+                        show('文件格式不正确');
+                        return;
+                    }
+                    
+                    importDataCache = importObj;
+                    
+                    // 显示预览
+                    const preview = [];
+                    preview.push(`队员: ${importObj.data.players.length} 人`);
+                    preview.push(`比赛: ${importObj.data.matches.length} 场`);
+                    preview.push(`进球记录: ${importObj.data.goals.length} 条`);
+                    if (importObj.exportTime) {
+                        preview.push(`导出时间: ${importObj.exportTime.slice(0, 10)}`);
+                    }
+                    
+                    document.getElementById('preview-content').innerHTML = preview.join('<br>');
+                    document.getElementById('import-preview').style.display = 'block';
+                    
+                    show('文件读取成功，请确认导入');
+                } catch (err) {
+                    show('文件解析失败: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 确认导入
+        function confirmImport() {
+            if (!importDataCache) return;
+            
+            if (!confirm('导入将覆盖当前所有数据，确定继续？')) return;
+            
+            // 保存数据
+            saveData(importDataCache.data);
+            if (importDataCache.presets) {
+                savePresets(importDataCache.presets);
+            }
+            
+            importDataCache = null;
+            document.getElementById('import-preview').style.display = 'none';
+            document.getElementById('import-file').value = '';
+            
+            show('数据导入成功');
+            
+            // 刷新显示
+            renderPlayers();
+            renderMatches();
+            renderStats();
+        }
+
+        // 取消导入
+        function cancelImport() {
+            importDataCache = null;
+            document.getElementById('import-preview').style.display = 'none';
+            document.getElementById('import-file').value = '';
+            show('已取消导入');
+        }
+
+        // 清空所有数据
+        function clearAllData() {
+            if (!confirm('确定要清空所有数据？此操作不可恢复！')) return;
+            if (!confirm('再次确认：所有队员、比赛、进球记录都将被删除！')) return;
+            
+            localStorage.removeItem(KEY);
+            localStorage.removeItem(PRESET_KEY);
+            
+            show('所有数据已清空');
+            renderPlayers();
+            renderMatches();
+            renderStats();
+        }
+
+        // 初始化
+        document.getElementById('mdate').valueAsDate = new Date();
+        renderPresets();
+    </script>
+</body>
+</html>

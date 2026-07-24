@@ -1,0 +1,14 @@
+{
+  "name": "football-stats-server",
+  "version": "1.0.0",
+  "description": "瀚达足球俱乐部 - 共享数据版本",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  }
+}
